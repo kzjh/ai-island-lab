@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AI 小岛｜n8n 体检卡 · 双轨预约</title>
+  <meta name="color-scheme" content="light dark">
+  <style>
+    :root {
+      --brand: rgb(27,98,139);
+      --bg: #ffffff;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --card: #ffffff;
+      --border: #e5e7eb;
+      --ok: #0ea5e9;
+      --warn: #f59e0b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1220;
+        --fg: #eef2ff;
+        --muted: #a5b4fc;
+        --card: #0f172a;
+        --border: #1f2937;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    a { color: var(--brand); text-decoration: none; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 20px; }
+    header { padding: 24px 0 8px; }
+    .tagline { color: var(--muted); font-size: 14px; margin-top: 6px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(0,0,0,.06);
+    }
+    .cta-row { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 16px; }
+    @media (min-width: 640px) { .cta-row { grid-template-columns: 1fr 1fr; } }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 48px; border-radius: 12px; padding: 0 14px; font-weight: 600;
+      border: 1px solid var(--border); cursor: pointer; user-select: none;
+      background: linear-gradient(180deg, rgba(255,255,255,.6), rgba(0,0,0,0)) ;
+    }
+    .btn-primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .btn-secondary:hover { border-color: var(--brand); color: var(--brand); }
+    .pill { display:inline-block; padding: 4px 10px; border:1px solid var(--border); border-radius: 999px; font-size: 12px; color: var(--muted);}
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: 1fr; }
+    @media (min-width: 720px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+    .field { display: grid; gap: 6px; }
+    .field label { font-size: 13px; color: var(--muted); }
+    .input, textarea, select {
+      width: 100%; padding: 12px 12px; border:1px solid var(--border); border-radius: 10px; background: transparent; color: var(--fg);
+      outline: none;
+    }
+    textarea { min-height: 100px; resize: vertical; }
+    .hint { font-size: 12px; color: var(--muted); }
+    .muted { color: var(--muted); }
+    .divider { height: 1px; background: var(--border); margin: 18px 0; }
+    .qr { display:none; text-align: center; }
+    .qr img { width: 240px; height: 240px; object-fit: cover; border-radius: 12px; border:1px solid var(--border);}
+    .success { display:none; border-left: 4px solid var(--ok); padding: 12px 12px; background: rgba(14,165,233,.08); border-radius: 8px; }
+    .warn { display:none; border-left: 4px solid var(--warn); padding: 12px 12px; background: rgba(245,158,11,.08); border-radius: 8px; }
+    .footer { margin: 24px 0; font-size: 12px; color: var(--muted); text-align:center; }
+    .mini { font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1 style="margin:0; line-height:1.2">n8n 工作流体检卡 · 双轨预约</h1>
+      <div class="tagline">限时 ¥199（原 ¥499）｜限量 30 单｜不满意不收费</div>
+    </header>
+
+    <section class="card" id="cta">
+      <div class="pill">交付：1 页拓扑图｜风险清单（幂等/去重/重试/告警）｜≤5 条最小补丁｜成本估算</div>
+      <div class="cta-row">
+        <button class="btn btn-primary" id="btnForm">预约体检（60 秒完成）</button>
+        <button class="btn btn-secondary" id="btnWx">加微信沟通（快通道）</button>
+      </div>
+      <div class="divider"></div>
+      <div class="grid grid-2">
+        <div>
+          <h3 style="margin:6px 0 8px;">推荐路径 · 表单（沉淀与筛选）</h3>
+          <p class="muted mini">填表越清晰，补丁越准确。提交后我们会回：1 页拓扑图 + ≤5 条最小补丁。</p>
+        </div>
+        <div>
+          <h3 style="margin:6px 0 8px;">兜底路径 · 微信（快速沟通）</h3>
+          <p class="muted mini">赶时间可直接加微信；加好友后第一条会再引导你补表，确保可复盘、可交付。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="wxBlock" class="card qr" aria-live="polite">
+      <h3 style="margin-top:0;">加微信沟通（快通道）</h3>
+      <img src="https://via.placeholder.com/280x280.png?text=WeChat+QR" alt="微信二维码">
+      <p class="muted">微信号：<b id="wxId">aisland_wechat</b></p>
+      <div class="cta-row">
+        <button class="btn btn-primary" id="copyWx">复制微信号</button>
+        <a class="btn btn-secondary" href="weixin://" id="openWx">打开微信</a>
+      </div>
+      <div id="wxTips" class="mini muted" style="margin-top:8px">加好友后首条自动话术会把表单链接发给你，便于 3 小时内回补丁。</div>
+    </section>
+
+    <section id="formBlock" class="card" style="display:none" aria-live="polite">
+      <h3 style="margin-top:0;">预约体检表单（60 秒）</h3>
+      <form id="leadForm">
+        <div class="grid grid-2">
+          <div class="field">
+            <label for="name">联系人姓名 *</label>
+            <input id="name" name="name" class="input" required placeholder="张三">
+          </div>
+          <div class="field">
+            <label for="company">公司 / 团队</label>
+            <input id="company" name="company" class="input" placeholder="AI 小岛 / 个人">
+          </div>
+          <div class="field">
+            <label for="wechat">微信号 *</label>
+            <input id="wechat" name="wechat" class="input" required placeholder="weixin_id">
+          </div>
+          <div class="field">
+            <label for="phone">手机号</label>
+            <input id="phone" name="phone" class="input" inputmode="tel" placeholder="可选">
+          </div>
+          <div class="field">
+            <label for="email">邮箱</label>
+            <input id="email" type="email" name="email" class="input" placeholder="可选">
+          </div>
+          <div class="field">
+            <label for="budget">预算区间</label>
+            <select id="budget" name="budget" class="input">
+              <option value="">未定</option>
+              <option value="<=2k">≤ ¥2k</option>
+              <option value="2k-5k">¥2k–5k</option>
+              <option value="5k-20k">¥5k–20k</option>
+              <option value=">20k">> ¥20k</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="line">业务链描述（做什么）*</label>
+          <textarea id="line" name="line" required placeholder="例：采集公众号→清洗→打标签→生成摘要→推送飞书"></textarea>
+        </div>
+        <div class="field">
+          <label for="pain">当前卡点（卡在哪里）*</label>
+          <textarea id="pain" name="pain" required placeholder="例：批处理中断；幂等混乱；网络不稳；成本不可控…"></textarea>
+        </div>
+        <div class="field">
+          <label for="goal">目标（想达成什么）</label>
+          <textarea id="goal" name="goal" placeholder="例：支持 1万/天吞吐；失败重试 ≤3 次；通知告警…"></textarea>
+        </div>
+        <input type="hidden" id="articleId" name="article_id" value="oa-structure-20251030">
+        <div class="divider"></div>
+        <div id="success" class="success">提交成功！我们会尽快与您确认并开始体检。</div>
+        <div id="warn" class="warn">网络似乎不稳，已离线保存，稍后自动补发。你也可以直接加微信。</div>
+        <div class="cta-row">
+          <button class="btn btn-primary" type="submit" id="submitBtn">提交预约</button>
+          <button class="btn btn-secondary" type="button" id="btnFormWx">改走微信快通道</button>
+        </div>
+        <p class="hint">提交即表示同意用于本次体检沟通。我们不骚扰、不外泄。</p>
+      </form>
+    </section>
+
+    <div class="footer">© AI 小岛 · 用 AI 自动化，找回节奏</div>
+  </div>
+
+<script>
+(function() {
+  const N8N_WEBHOOK_URL = "https://YOUR-N8N-DOMAIN/webhook/aiisland/leads";
+  const ARTICLE_ID = document.getElementById('articleId').value;
+  const wxIdEl = document.getElementById('wxId');
+
+  function getUTM() {
+    const params = new URLSearchParams(location.search);
+    const utm = {
+      utm_source: params.get('utm_source') || '',
+      utm_medium: params.get('utm_medium') || '',
+      utm_campaign: params.get('utm_campaign') || '',
+      utm_content: params.get('utm_content') || '',
+      utm_term: params.get('utm_term') || '',
+    };
+    return utm;
+  }
+
+  function track(event_type, extra) {
+    const payload = Object.assign({
+      event_type,
+      ts: new Date().toISOString(),
+      page_url: location.href,
+      referrer: document.referrer || '',
+      article_id: ARTICLE_ID,
+    }, getUTM(), extra || {});
+
+    return fetch(N8N_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      mode: 'cors',
+      credentials: 'omit'
+    }).catch(err => {
+      queue(payload);
+      console.warn('queue event due to network', err);
+    });
+  }
+
+  function queue(obj) {
+    try {
+      const key = 'aiisland_queue';
+      const arr = JSON.parse(localStorage.getItem(key) || '[]');
+      arr.push(obj);
+      localStorage.setItem(key, JSON.stringify(arr));
+      document.getElementById('warn').style.display = 'block';
+    } catch (e) { /* ignore */ }
+  }
+
+  async function flushQueue() {
+    const key = 'aiisland_queue';
+    const arr = JSON.parse(localStorage.getItem(key) || '[]');
+    if (!arr.length) return;
+    const left = [];
+    for (const p of arr) {
+      try {
+        await fetch(N8N_WEBHOOK_URL, {
+          method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(p)
+        });
+      } catch (e) {
+        left.push(p);
+      }
+    }
+    localStorage.setItem(key, JSON.stringify(left));
+    if (!left.length) document.getElementById('warn').style.display = 'none';
+  }
+
+  window.addEventListener('online', flushQueue);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) flushQueue(); });
+
+  const formBtn = document.getElementById('btnForm');
+  const wxBtn = document.getElementById('btnWx');
+  const formBlock = document.getElementById('formBlock');
+  const wxBlock = document.getElementById('wxBlock');
+  const copyWx = document.getElementById('copyWx');
+  const openWx = document.getElementById('openWx');
+
+  formBtn.addEventListener('click', () => {
+    formBlock.style.display = 'block';
+    wxBlock.style.display = 'none';
+    track('form_start');
+    window.scrollTo({ top: formBlock.offsetTop - 8, behavior: 'smooth' });
+  });
+
+  wxBtn.addEventListener('click', () => {
+    wxBlock.style.display = 'block';
+    formBlock.style.display = 'none';
+    track('wx_qr_show');
+    window.scrollTo({ top: wxBlock.offsetTop - 8, behavior: 'smooth' });
+  });
+
+  document.getElementById('btnFormWx').addEventListener('click', () => {
+    wxBtn.click();
+  });
+
+  copyWx.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(wxIdEl.textContent.trim());
+      track('wx_copy');
+      copyWx.textContent = '已复制';
+      setTimeout(() => copyWx.textContent = '复制微信号', 2000);
+    } catch (e) {
+      alert('复制失败，请手动：' + wxIdEl.textContent.trim());
+    }
+  });
+
+  openWx.addEventListener('click', () => track('wx_open'));
+
+  const form = document.getElementById('leadForm');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    const data = Object.fromEntries(new FormData(form).entries());
+    const payload = Object.assign({
+      event_type: 'form_submit',
+      ts: new Date().toISOString(),
+      page_url: location.href,
+      referrer: document.referrer || '',
+    }, getUTM(), data);
+
+    try {
+      const res = await fetch(N8N_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      document.getElementById('success').style.display = 'block';
+      document.getElementById('warn').style.display = 'none';
+      track('form_submit_ack');
+      form.reset();
+    } catch (err) {
+      queue(payload);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  track('page_view');
+  flushQueue();
+})();
+</script>
+</body>
+</html>

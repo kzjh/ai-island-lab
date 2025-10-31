@@ -1,0 +1,295 @@
+{
+  "name": "AI Island - Dual CTA Lead Intake v1",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "aiisland/leads",
+        "responseMode": "responseNode",
+        "options": {
+          "binaryData": false
+        }
+      },
+      "id": "WebhookLeads",
+      "name": "Webhook - Leads",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -600,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "const it = items[0].json || {};\nconst name = it.name || '未留名';\nconst company = it.company || '';\nconst title = (company ? (company + ' · ') : '') + name;\nconst event = it.event_type || 'unknown';\nconst ts = it.ts || new Date().toISOString();\nconst article = it.article_id || '';\nconst payload = JSON.stringify(it, null, 2);\nreturn [{\n  json: {\n    title,\n    event,\n    ts,\n    name,\n    company,\n    wechat: it.wechat || '',\n    phone: it.phone || '',\n    email: it.email || '',\n    budget: it.budget || '',\n    line: it.line || '',\n    pain: it.pain || '',\n    goal: it.goal || '',\n    page_url: it.page_url || '',\n    referrer: it.referrer || '',\n    utm_source: it.utm_source || '',\n    utm_medium: it.utm_medium || '',\n    utm_campaign: it.utm_campaign || '',\n    utm_content: it.utm_content || '',\n    utm_term: it.utm_term || '',\n    article_id: article,\n    payload\n  }\n}];\n"
+      },
+      "id": "FuncNormalize",
+      "name": "Function - Normalize",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 2,
+      "position": [
+        -360,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "value1": "={{$json.event}}",
+        "rules": {
+          "values": [
+            {
+              "operation": "equals",
+              "value2": "form_submit"
+            },
+            {
+              "operation": "equals",
+              "value2": "wx_qr_show"
+            },
+            {
+              "operation": "equals",
+              "value2": "wx_copy"
+            },
+            {
+              "operation": "equals",
+              "value2": "form_submit_ack"
+            }
+          ]
+        }
+      },
+      "id": "SwitchEvent",
+      "name": "Switch - Event",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 2,
+      "position": [
+        -120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "resource": "page",
+        "databaseId": "NOTION_DB_ID",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Name",
+              "title": "={{$json.title}}"
+            },
+            {
+              "key": "Event",
+              "richText": "={{$json.event}}"
+            },
+            {
+              "key": "Company",
+              "richText": "={{$json.company}}"
+            },
+            {
+              "key": "WeChat",
+              "richText": "={{$json.wechat}}"
+            },
+            {
+              "key": "Phone",
+              "richText": "={{$json.phone}}"
+            },
+            {
+              "key": "Email",
+              "richText": "={{$json.email}}"
+            },
+            {
+              "key": "Budget",
+              "richText": "={{$json.budget}}"
+            },
+            {
+              "key": "Line",
+              "richText": "={{$json.line}}"
+            },
+            {
+              "key": "Pain",
+              "richText": "={{$json.pain}}"
+            },
+            {
+              "key": "Goal",
+              "richText": "={{$json.goal}}"
+            },
+            {
+              "key": "PageURL",
+              "url": "={{$json.page_url}}"
+            },
+            {
+              "key": "Referrer",
+              "richText": "={{$json.referrer}}"
+            },
+            {
+              "key": "UTM",
+              "richText": "={{$json.utm_source + '|' + $json.utm_medium + '|' + $json.utm_campaign}}"
+            },
+            {
+              "key": "ArticleID",
+              "richText": "={{$json.article_id}}"
+            },
+            {
+              "key": "Timestamp",
+              "date": "={{$json.ts}}"
+            },
+            {
+              "key": "Raw",
+              "richText": "={{$json.payload}}"
+            }
+          ]
+        }
+      },
+      "id": "NotionCreate",
+      "name": "Notion - Create Page",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [
+        120,
+        -120
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "YOUR-CREDENTIAL-ID",
+          "name": "ai_island_notion"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@yourdomain.com",
+        "toEmail": "you@yourdomain.com",
+        "subject": "【体检卡】新提交：={{$json.title}}",
+        "text": "事件: {{$json.event}}\n姓名: {{$json.name}}\n公司: {{$json.company}}\n微信: {{$json.wechat}}\n手机: {{$json.phone}}\n邮箱: {{$json.email}}\n预算: {{$json.budget}}\n业务链: {{$json.line}}\n卡点: {{$json.pain}}\n目标: {{$json.goal}}\n来源: {{$json.page_url}} ← {{$json.referrer}}\nUTM: {{$json.utm_source}}/{{$json.utm_medium}}/{{$json.utm_campaign}}\n时间: {{$json.ts}}\n"
+      },
+      "id": "EmailNotify",
+      "name": "Email - Notify",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        360,
+        -120
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "YOUR-SMTP-CREDENTIAL-ID",
+          "name": "ai_island_smtp"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "responseBody": "={{ $json.event ? ('{\"ok\":true,\"received\":\"' + $json.event + '\"}') : '{\"ok\":true}' }}",
+        "responseCode": 200
+      },
+      "id": "RespondOK",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        600,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook - Leads": {
+      "main": [
+        [
+          {
+            "node": "Function - Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Function - Normalize": {
+      "main": [
+        [
+          {
+            "node": "Switch - Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch - Event": {
+      "main": [
+        [
+          {
+            "node": "Notion - Create Page",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email - Notify",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notion - Create Page",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notion - Create Page",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notion - Create Page": {
+      "main": [
+        [
+          {
+            "node": "Email - Notify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email - Notify": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "version": 2
+}

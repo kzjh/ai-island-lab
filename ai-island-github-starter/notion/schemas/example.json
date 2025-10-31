@@ -1,0 +1,16 @@
+{
+  "name": "AI 小岛库示例",
+  "properties": {
+    "Title": {
+      "type": "title"
+    },
+    "Status": {
+      "type": "select",
+      "options": [
+        "准备",
+        "进行中",
+        "完成"
+      ]
+    }
+  }
+}

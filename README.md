@@ -60,3 +60,8 @@
 欢迎通过 Issues / PR 参与协作：文本改进、工作流优化、模板补全。
 
 —— AI 小岛
+
+## 预览
+
+GitHub Pages 预览： https://kzjh.github.io/ai-island-lab/dual-cta/
+部署方式：main 分支下的 `/docs` 目录发布。

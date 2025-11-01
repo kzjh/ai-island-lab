@@ -27,6 +27,16 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v4
 
+      - name: Inject production webhook endpoint
+        env:
+          N8N_WEBHOOK_URL: ${{ secrets.N8N_WEBHOOK_URL }}
+        run: |
+          if [ -z "$N8N_WEBHOOK_URL" ]; then
+            echo "N8N_WEBHOOK_URL secret is not set" >&2
+            exit 1
+          fi
+          sed -i "s|__N8N_WEBHOOK_URL__|$N8N_WEBHOOK_URL|g" docs/dual-cta/index.html
+
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:

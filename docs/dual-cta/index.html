@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-n8n-webhook="__N8N_WEBHOOK_URL__">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -179,7 +179,17 @@
 
 <script>
 (function() {
-  const N8N_WEBHOOK_URL = "https://YOUR-N8N-DOMAIN/webhook/aiisland/leads";
+  const rootEl = document.documentElement;
+  const N8N_WEBHOOK_URL = (rootEl && rootEl.dataset && rootEl.dataset.n8nWebhook) ? rootEl.dataset.n8nWebhook.trim() : '';
+  const warnEl = document.getElementById('warn');
+
+  if (!N8N_WEBHOOK_URL) {
+    console.error('n8n webhook endpoint missing: set docs/dual-cta index data attribute at build time.');
+    if (warnEl) {
+      warnEl.textContent = '服务配置中，请稍后再试或改走微信快通道。';
+      warnEl.style.display = 'block';
+    }
+  }
   const ARTICLE_ID = document.getElementById('articleId').value;
   const wxIdEl = document.getElementById('wxId');
 
@@ -204,6 +214,11 @@
       article_id: ARTICLE_ID,
     }, getUTM(), extra || {});
 
+    if (!N8N_WEBHOOK_URL) {
+      console.warn('skip track due to missing n8n webhook endpoint', payload);
+      return Promise.resolve();
+    }
+
     return fetch(N8N_WEBHOOK_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -222,14 +237,14 @@
       const arr = JSON.parse(localStorage.getItem(key) || '[]');
       arr.push(obj);
       localStorage.setItem(key, JSON.stringify(arr));
-      document.getElementById('warn').style.display = 'block';
+      if (warnEl) warnEl.style.display = 'block';
     } catch (e) { /* ignore */ }
   }
 
   async function flushQueue() {
     const key = 'aiisland_queue';
     const arr = JSON.parse(localStorage.getItem(key) || '[]');
-    if (!arr.length) return;
+    if (!arr.length || !N8N_WEBHOOK_URL) return;
     const left = [];
     for (const p of arr) {
       try {
@@ -241,7 +256,7 @@
       }
     }
     localStorage.setItem(key, JSON.stringify(left));
-    if (!left.length) document.getElementById('warn').style.display = 'none';
+    if (!left.length && warnEl) warnEl.style.display = 'none';
   }
 
   window.addEventListener('online', flushQueue);
@@ -298,6 +313,12 @@
       referrer: document.referrer || '',
     }, getUTM(), data);
 
+    if (!N8N_WEBHOOK_URL) {
+      queue(payload);
+      btn.disabled = false;
+      return;
+    }
+
     try {
       const res = await fetch(N8N_WEBHOOK_URL, {
         method: 'POST',
@@ -306,7 +327,7 @@
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       document.getElementById('success').style.display = 'block';
-      document.getElementById('warn').style.display = 'none';
+      if (warnEl) warnEl.style.display = 'none';
       track('form_submit_ack');
       form.reset();
     } catch (err) {
